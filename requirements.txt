@@ -1,0 +1,10 @@
+# Core dependencies for Multi-Person Pose Detection with YOLO
+numpy>=1.20.0
+opencv-python>=4.5.0
+
+# Ultralytics YOLO for pose estimation
+ultralytics>=8.0.0
+
+# Optional: PyTorch (usually installed with ultralytics)
+# torch>=1.9.0
+# torchvision>=0.10.0
