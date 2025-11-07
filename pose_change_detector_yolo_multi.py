@@ -160,7 +160,7 @@ class MultiPersonYOLOPoseChangeDetector:
         print(f"Loading YOLO model: {model_name}")
         self.model = YOLO(model_name)
         self.model.to('cuda' if torch_available() else 'cpu')
-        
+        # self.model.to('cpu')
         # Person tracking
         self.person_trackers: Dict[int, PersonPoseTracker] = {}
         self.next_person_id = 0
@@ -534,6 +534,7 @@ class MultiPersonYOLOPoseChangeDetector:
         
         import time
         self.last_time = time.time()
+        base_reset_frame = None  # Track when base was last reset
         
         try:
             while True:
@@ -584,6 +585,18 @@ class MultiPersonYOLOPoseChangeDetector:
                     2
                 )
                 
+                # Add reset status info if recently reset
+                if base_reset_frame is not None and (self.frame_count - base_reset_frame) < 30:
+                    cv2.putText(
+                        vis_frame,
+                        "BASE IMAGE SET!",
+                        (10, 110),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8,
+                        (0, 255, 255),
+                        2
+                    )
+                
                 # Write
                 out.write(vis_frame)
                 
@@ -594,11 +607,14 @@ class MultiPersonYOLOPoseChangeDetector:
                     if key == ord('q'):
                         break
                     elif key == ord('r'):
-                        # Reset all base poses
+                        # Reset all base poses to current frame
+                        reset_count = 0
                         for tracker in self.person_trackers.values():
                             if tracker.current_keypoints is not None:
                                 tracker.reset_base_pose(tracker.current_keypoints, self.frame_count)
-                        print("Reset all base poses!")
+                                reset_count += 1
+                        base_reset_frame = self.frame_count
+                        print(f"✓ Base image set! Reset {reset_count} person(s)")
                 
                 if max_frames and stats['total_frames'] >= max_frames:
                     break
@@ -732,9 +748,11 @@ def main():
         print(f"Max persons in frame: {stats['max_persons_in_frame']}")
         print(f"Total pose change events: {stats['change_events']}")
         print("="*60)
-        print("\nControls:")
+        print("\nControls (during playback):")
         print("  'q' - Quit")
-        print("  'r' - Reset base poses for all people")
+        print("  'r' - Set current frame as new base image")
+        print("        (All detected persons' poses will be reset)")
+        print("        (Can be pressed multiple times)")
         print("="*60)
         
     except KeyboardInterrupt:
